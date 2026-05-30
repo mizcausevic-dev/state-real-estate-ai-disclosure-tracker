@@ -1,0 +1,15 @@
+{
+  "name": "state-real-estate-ai-disclosure-tracker",
+  "version": "0.1.0",
+  "description": "PropTech 50-state lifecycle tracker for real-estate / mortgage / appraisal / tenant-screening AI disclosure laws.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node src/verify.mjs",
+    "test": "npm run verify"
+  },
+  "dependencies": {
+    "ajv": "^8.17.0",
+    "ajv-formats": "^3.0.1"
+  }
+}

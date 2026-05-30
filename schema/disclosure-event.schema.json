@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mizcausevic-dev/state-real-estate-ai-disclosure-tracker/blob/main/schema/disclosure-event.schema.json",
+  "title": "State Real Estate AI Disclosure Lifecycle Event",
+  "description": "A timestamped lifecycle event in a US state's evolving real-estate / mortgage / appraisal AI-disclosure law. Tracks the per-state disclosure obligation pipeline (proposed -> enacted -> effective -> amended -> superseded -> sunset) so lenders + brokers + appraisers + AVM vendors can publish Decision Cards that reference the right state-by-state obligation set on any given closing day.",
+  "type": "object",
+  "required": ["event_id", "state", "timestamp", "lifecycle_state", "citation"],
+  "additionalProperties": false,
+  "properties": {
+    "event_id":         {"type": "string", "minLength": 1, "description": "UUID v7 or similar monotonic ID"},
+    "state": {
+      "type": "string",
+      "pattern": "^US-[A-Z]{2}$",
+      "description": "US-AL .. US-WY + US-DC + US-PR + US-VI (ISO 3166-2 subdivision codes)"
+    },
+    "timestamp":        {"type": "string", "format": "date-time"},
+    "lifecycle_state": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "in-committee",
+        "passed-one-chamber",
+        "enacted-awaiting-effective",
+        "effective",
+        "amended",
+        "superseded",
+        "sunset",
+        "vetoed",
+        "withdrawn"
+      ]
+    },
+    "citation": {
+      "type": "object",
+      "required": ["short_label", "jurisdictional_uri"],
+      "additionalProperties": false,
+      "properties": {
+        "short_label":          {"type": "string", "description": "e.g. 'CA SB 942 (2024)' OR 'NY S 1169 / A 768 (2025)'"},
+        "long_title":           {"type": "string", "description": "e.g. 'California AI Transparency Act' OR 'New York Real Estate AI Disclosure Act'"},
+        "jurisdictional_uri":   {"type": "string", "format": "uri", "description": "Official state legislature or AG URI"},
+        "session_year":         {"type": "integer", "minimum": 1900, "maximum": 2100}
+      }
+    },
+    "effective_date":   {"type": "string", "format": "date", "description": "Date the obligation becomes legally enforceable (REQUIRED when lifecycle_state is 'effective')"},
+    "sunset_date":      {"type": "string", "format": "date", "description": "Date the obligation expires (REQUIRED when lifecycle_state is 'sunset')"},
+    "scope": {
+      "type": "object",
+      "description": "What real-estate-AI activity is in scope",
+      "additionalProperties": false,
+      "properties": {
+        "covered_activities": {
+          "type": "array",
+          "items": {"type": "string", "enum": [
+            "ai-mortgage-underwriting",
+            "ai-pricing-engine",
+            "ai-automated-valuation-model",
+            "ai-appraisal-bias-screening",
+            "ai-tenant-screening",
+            "ai-property-management",
+            "ai-real-estate-marketing",
+            "ai-listing-recommendation",
+            "ai-customer-service-chatbot",
+            "ai-document-extraction"
+          ]}
+        },
+        "covered_actors": {
+          "type": "array",
+          "items": {"type": "string", "enum": [
+            "depository-institution",
+            "non-depository-mortgage-lender",
+            "mortgage-broker",
+            "real-estate-broker",
+            "real-estate-salesperson",
+            "appraiser",
+            "appraisal-management-company",
+            "property-manager",
+            "tenant-screening-company",
+            "title-insurer",
+            "settlement-agent",
+            "avm-vendor"
+          ]}
+        },
+        "transaction_thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "minimum_loans_per_year":           {"type": "integer", "minimum": 0},
+            "minimum_dollar_volume_per_year":   {"type": "integer", "minimum": 0},
+            "applies_to_owner_occupied_only":   {"type": "boolean"}
+          }
+        }
+      }
+    },
+    "obligation_kinds": {
+      "type": "array",
+      "items": {"type": "string", "enum": [
+        "consumer-disclosure-required",
+        "ai-tool-card-publication-required",
+        "decision-card-publication-required",
+        "audit-stream-emission-required",
+        "annual-bias-report-required",
+        "third-party-audit-required",
+        "human-in-loop-required",
+        "right-to-explanation-required",
+        "right-to-human-review-required",
+        "right-to-opt-out-required",
+        "vendor-due-diligence-required",
+        "state-regulator-notification-required",
+        "ban-on-protected-class-data-as-input"
+      ]}
+    },
+    "regulator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "primary_agency_code":  {"type": "string", "description": "e.g. 'CA-DFPI', 'NY-DFS', 'IL-IDFPR', 'TX-OCCC', 'CO-DORA', 'WA-DFI'"},
+        "primary_agency_name":  {"type": "string"},
+        "primary_agency_uri":   {"type": "string", "format": "uri"},
+        "concurrent_jurisdiction":{"type": "array", "items": {"type": "string"}, "description": "Other state agencies with concurrent jurisdiction (e.g. AG, Civil Rights Dept)"}
+      }
+    },
+    "supersedes_event_id":    {"type": "string", "description": "When lifecycle_state = 'superseded' / 'amended', the prior event this replaces"},
+    "notes":                  {"type": "string"}
+  },
+  "allOf": [
+    {
+      "if":   {"properties": {"lifecycle_state": {"const": "effective"}}},
+      "then": {"required": ["effective_date"]}
+    },
+    {
+      "if":   {"properties": {"lifecycle_state": {"const": "sunset"}}},
+      "then": {"required": ["sunset_date"]}
+    },
+    {
+      "if":   {"properties": {"lifecycle_state": {"enum": ["superseded", "amended"]}}},
+      "then": {"required": ["supersedes_event_id"]}
+    }
+  ]
+}
